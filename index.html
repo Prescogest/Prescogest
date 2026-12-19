@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>PrescoGest</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#F3F6F1;--pn:#fff;--ink:#2B2D3A;--soft:#6B6E80;--ln:#E4E7DF;--sun:#F5B942;--teal:#2E9E8F;--coral:#E96D4C;--bad:#D9534F;--tint:#EFF6EE;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1B1F1D;--pn:#242927;--ink:#EDEFEA;--soft:#9EA39C;--ln:#363C39;--tint:#2B3A35}}
+:root[data-theme="dark"]{--bg:#1B1F1D;--pn:#242927;--ink:#EDEFEA;--soft:#9EA39C;--ln:#363C39;--tint:#2B3A35}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,"Segoe UI",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--pn);border-bottom:1px solid var(--ln)}
+.logo{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--sun),var(--coral));display:grid;place-items:center;font-size:20px}
+h1{font-size:19px;margin:0}h2{font-size:21px;margin:0}small,.s{color:var(--soft)}
+nav{display:flex;gap:4px;overflow-x:auto;padding:8px 12px;background:var(--pn);border-bottom:1px solid var(--ln)}
+nav button{white-space:nowrap;border:0;background:none;color:var(--soft);padding:8px 12px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+nav button.on{background:var(--tint);color:var(--teal)}
+main{max-width:1000px;margin:0 auto;padding:16px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:14px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.stat b{display:block;font-size:26px}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%}
+th{text-align:left;font-size:12px;color:var(--soft);text-transform:uppercase;padding:6px 8px}
+td{padding:9px 8px;border-top:1px solid var(--ln);font-size:14px}tr.c{cursor:pointer}tr.c:hover td{background:var(--tint)}
+.btn{border:1.5px solid var(--ln);background:none;color:var(--ink);padding:8px 14px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer}
+.btn.p{background:var(--sun);border-color:var(--sun);color:#3A2A00}.btn.g{background:var(--teal);border-color:var(--teal);color:#fff}.btn.d{color:var(--bad)}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;background:var(--tint);color:var(--teal);border:0;font-family:inherit}
+.tag.o{background:#FFE9E1;color:#C2492B}
+input,select{width:100%;padding:9px 11px;border:1.5px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+label{display:block;font-size:13px;font-weight:600;color:var(--soft);margin-bottom:10px}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+#modal.on{display:flex}#box{background:var(--pn);border-radius:18px;padding:18px;width:100%;max-width:460px;max-height:88vh;overflow:auto}
+.bargr{height:9px;border-radius:9px;background:var(--ln);overflow:hidden;flex:1}.bargr i{display:block;height:100%;background:var(--teal)}
+.row{display:flex;align-items:center;gap:10px;margin:8px 0}.empty{text-align:center;padding:26px;color:var(--soft)}
+</style>
+</head>
+<body>
+<header><div class="logo">🏫</div><div><h1>PrescoGest</h1><small>Gestion d’école préscolaire</small></div><button class="btn" id="out" style="display:none;margin-left:auto">Déconnexion</button></header>
+<nav id="nav"></nav>
+<main id="app"><div class="empty">Chargement…</div></main>
+<div id="modal"><div id="box"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>new Date().toISOString().slice(0,10);
+const fd=d=>d?new Date(d+"T00:00:00").toLocaleDateString("fr-FR",{day:"2-digit",month:"short",year:"numeric"}):"—";
+const NIV=["Toute petite section","Petite section","Moyenne section","Grande section"];
+const DOCS=["Acte de naissance","Vaccination","Certificat médical","Photo","Fiche d’inscription"];
+const S={
+students:{t:"Élèves et inscriptions",add:"Nouvelle inscription",f:[["prenom","Prénom"],["nom","Nom"],["naiss","Date de naissance","date"],["classe","Classe","ref:classes"],["parent","Parent référent"],["tel","Téléphone du parent","tel"],["email","Email du parent","email"],["statut","Statut","sel:Actif,Inactif"]],cols:["prenom","nom","naiss","classe","statut"],def:{statut:"Actif"}},
+teachers:{t:"Enseignants",add:"Ajouter un enseignant",f:[["prenom","Prénom"],["nom","Nom"],["tel","Téléphone","tel"],["email","Email","email"],["classe","Classe assignée","ref:classes"]],cols:["prenom","nom","tel","classe"]},
+classes:{t:"Classes",add:"Nouvelle classe",f:[["nom","Nom de la classe"],["niveau","Niveau","sel:"+NIV.join(",")],["cap","Capacité","number"]],cols:["nom","niveau","cap"]},
+payments:{t:"Paiements",add:"Enregistrer un paiement",f:[["eleve","Élève","ref:students"],["montant","Montant","number"],["date","Date","date"],["mode","Mode","sel:Espèces,Virement,Chèque,Mobile Money"],["statut","Statut","sel:Payé,En attente"]],cols:["eleve","montant","date","mode","statut"],def:{statut:"Payé",mode:"Espèces"}}
+};
+const TABS=[["dash","Tableau de bord"],["students","Élèves"],["teachers","Enseignants"],["classes","Classes"],["att","Présence"],["payments","Paiements"],["parents","Parents"],["docs","Documents"]];
+let db,D={students:[],teachers:[],classes:[],payments:[],attendance:[]},tab="dash",day=today(),cf="",qs="";
+const nm=(c,id)=>{const x=D[c].find(r=>r.id===id);return x?(c==="classes"?x.nom:x.prenom+" "+x.nom):"—"};
+const val=(k,t,r)=>{const f=t.f.find(a=>a[0]===k),v=r[k];if(!f)return esc(v);const ty=f[2]||"";if(ty.startsWith("ref:"))return esc(nm(ty.slice(4),v));if(ty==="date")return fd(v);return esc(v??"—")};
+function err(e){$("#app").insertAdjacentHTML("afterbegin",'<div class="card" style="color:var(--bad)">Erreur : '+esc(e.message||e.code||e)+"</div>")}
+function nav(){$("#nav").innerHTML=TABS.map(t=>`<button data-t="${t[0]}" class="${tab===t[0]?"on":""}">${t[1]}</button>`).join("")}
+$("#nav").onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;qs="";render()}};
+function table(c,rows){const s=S[c];if(!rows.length)return'<div class="empty">Rien à afficher pour le moment.</div>';
+return`<div class="wrap"><table><tr>${s.cols.map(k=>`<th>${esc(s.f.find(a=>a[0]===k)[1])}</th>`).join("")}</tr>${rows.map(r=>`<tr class="c" data-c="${c}" data-id="${r.id}">${s.cols.map(k=>{let v=val(k,s,r);if(k==="statut")v=`<span class="tag ${["Inactif","En attente"].includes(r[k])?"o":""}">${v}</span>`;return"<td>"+v+"</td>"}).join("")}</tr>`).join("")}</table></div>`}
+function crud(c){const s=S[c];let rows=D[c];if(qs)rows=rows.filter(r=>JSON.stringify(r).toLowerCase().includes(qs.toLowerCase()));
+return`<div class="bar"><h2>${s.t}</h2><div style="display:flex;gap:8px"><input id="q" placeholder="Rechercher…" value="${esc(qs)}" style="width:170px"><button class="btn p" data-new="${c}">+ ${s.add}</button></div></div><div class="card">${table(c,rows)}</div>`}
+function dash(){const act=D.students.filter(s=>s.statut==="Actif"),m=(D.attendance.find(a=>a.day===today())||{}).m||{},pres=act.filter(s=>m[s.id]==="p").length,att=D.payments.filter(p=>p.statut==="En attente"),sum=att.reduce((a,p)=>a+Number(p.montant||0),0);
+return`<div class="bar"><h2>Tableau de bord</h2></div><div class="grid"><div class="card stat"><b>${D.students.length}</b><small>Élèves inscrits</small></div><div class="card stat"><b>${act.length?Math.round(pres/act.length*100):0}%</b><small>Présence aujourd’hui</small></div><div class="card stat"><b>${D.teachers.length}</b><small>Enseignants</small></div><div class="card stat"><b>${sum.toLocaleString("fr-FR")}</b><small>Paiements en attente</small></div></div><div class="card"><b>Effectif par classe</b>${D.classes.length?D.classes.map(c=>{const n=act.filter(s=>s.classe===c.id).length;return`<div class="row"><span style="width:130px">${esc(c.nom)}</span><div class="bargr"><i style="width:${c.cap?Math.min(100,n/c.cap*100):0}%"></i></div><small>${n}/${esc(c.cap||"—")}</small></div>`}).join(""):'<div class="empty">Aucune classe créée.</div>'}</div>`}
+function att(){const list=D.students.filter(s=>s.statut==="Actif"&&(!cf||s.classe===cf)),m=(D.attendance.find(a=>a.day===day)||{}).m||{};
+return`<div class="bar"><h2>Présence</h2><div style="display:flex;gap:8px"><input type="date" id="day" value="${day}"><select id="cf"><option value="">Toutes les classes</option>${D.classes.map(c=>`<option value="${c.id}" ${cf===c.id?"selected":""}>${esc(c.nom)}</option>`).join("")}</select></div></div><div class="card">${list.length?`<div class="wrap"><table>${list.map(s=>`<tr><td><b>${esc(s.prenom+" "+s.nom)}</b></td><td>${esc(nm("classes",s.classe))}</td><td style="text-align:right"><button class="btn ${m[s.id]==="p"?"g":""}" data-a="p" data-s="${s.id}">Présent</button> <button class="btn ${m[s.id]==="a"?"d":""}" data-a="a" data-s="${s.id}">Absent</button></td></tr>`).join("")}</table></div>`:'<div class="empty">Aucun élève actif.</div>'}</div>`}
+function parents(){const r=D.students.filter(s=>s.parent||s.tel||s.email);return`<div class="bar"><h2>Parents</h2></div><div class="card">${r.length?`<div class="wrap"><table><tr><th>Parent</th><th>Téléphone</th><th>Email</th><th>Élève</th></tr>${r.map(s=>`<tr><td><b>${esc(s.parent||"—")}</b></td><td>${esc(s.tel||"—")}</td><td>${esc(s.email||"—")}</td><td>${esc(s.prenom+" "+s.nom)}</td></tr>`).join("")}</table></div>`:'<div class="empty">Ajoutez les coordonnées dans la fiche d’un élève.</div>'}</div>`}
+function docs(){return`<div class="bar"><h2>Documents</h2><small>Touchez un document pour le marquer comme fourni</small></div><div class="card">${D.students.length?D.students.map(s=>`<div style="padding:8px 0;border-top:1px solid var(--ln)"><b>${esc(s.prenom+" "+s.nom)}</b><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${DOCS.map(d=>`<button class="tag ${(s.docs||{})[d]?"":"o"}" data-d="${esc(d)}" data-s="${s.id}">${(s.docs||{})[d]?"✓ ":""}${esc(d)}</button>`).join("")}</div></div>`).join(""):'<div class="empty">Aucun élève.</div>'}</div>`}
+function render(){nav();$("#app").innerHTML=tab==="dash"?dash():tab==="att"?att():tab==="parents"?parents():tab==="docs"?docs():crud(tab);const q=$("#q");if(q&&qs){q.focus();q.setSelectionRange(qs.length,qs.length)}}
+function form(c,id){const s=S[c],r=id?D[c].find(x=>x.id===id)||{}:{...(s.def||{})};if(c==="payments"&&!id)r.date=today();
+$("#box").innerHTML=`<h2 style="margin-bottom:14px">${id?"Modifier":s.add}</h2><form id="f">${s.f.map(([k,l,ty])=>{ty=ty||"text";let inp;if(ty.startsWith("ref:")){const rc=ty.slice(4);inp=`<select name="${k}"><option value="">—</option>${D[rc].map(o=>`<option value="${o.id}" ${r[k]===o.id?"selected":""}>${esc(nm(rc,o.id))}</option>`).join("")}</select>`}else if(ty.startsWith("sel:")){inp=`<select name="${k}">${ty.slice(4).split(",").map(o=>`<option ${r[k]===o?"selected":""}>${esc(o)}</option>`).join("")}</select>`}else inp=`<input name="${k}" type="${ty}" value="${esc(r[k]??"")}" ${["nom","prenom","montant"].includes(k)?"required":""}>`;return`<label>${l}${inp}</label>`}).join("")}<div style="display:flex;gap:8px;justify-content:space-between;margin-top:6px"><span>${id?'<button type="button" class="btn d" id="del">Supprimer</button>':""}</span><span><button type="button" class="btn" id="x">Annuler</button> <button class="btn g">Enregistrer</button></span></div></form>`;
+$("#modal").classList.add("on");$("#x").onclick=close;
+const dl=$("#del");if(dl)dl.onclick=async()=>{if(dl.dataset.ok){await DB.del(id);close()}else{dl.dataset.ok=1;dl.textContent="Confirmer la suppression"}};
+$("#f").onsubmit=async e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));s.f.forEach(([k,,t])=>{if(t==="number"&&o[k]!=="")o[k]=Number(o[k])});try{id?await DB.upd(c,id,o):await DB.add(c,o);close()}catch(x){err(x)}}}
+const close=()=>$("#modal").classList.remove("on");
+$("#modal").onclick=e=>{if(e.target.id==="modal")close()};
+document.addEventListener("click",async e=>{const t=e.target.closest("[data-new],[data-id],[data-a],[data-d]");if(!t)return;const d=t.dataset;
+if(d.new)return form(d.new);if(d.id)return form(d.c,d.id);
+try{if(d.a){const row=D.attendance.find(a=>a.day===day),cur=(row||{}).m||{};row?await DB.upd("attendance",row.id,{m:{...cur,[d.s]:d.a}}):await DB.add("attendance",{day,m:{[d.s]:d.a}})}
+else if(d.d){const s=D.students.find(x=>x.id===d.s),dc={...(s.docs||{})};dc[d.d]=!dc[d.d];await DB.upd("students",d.s,{docs:dc})}}catch(x){err(x)}});
+document.addEventListener("input",e=>{if(e.target.id==="q"){qs=e.target.value;render()}});
+document.addEventListener("change",e=>{if(e.target.id==="day"){day=e.target.value||today();render()}if(e.target.id==="cf"){cf=e.target.value;render()}});
+let sb;const DB={
+add:async(c,o)=>{const{error}=await sb.from("records").insert({coll:c,data:o});if(error)throw error;await load()},
+upd:async(c,id,o)=>{const{id:_,...cur}=D[c].find(r=>r.id===id)||{};const{error}=await sb.from("records").update({data:{...cur,...o}}).eq("id",id);if(error)throw error;await load()},
+del:async id=>{const{error}=await sb.from("records").delete().eq("id",id);if(error)throw error;await load()}};
+async function load(){const{data,error}=await sb.from("records").select("id,coll,data").order("created_at");if(error)return err(error);Object.keys(D).forEach(c=>D[c]=[]);data.forEach(r=>D[r.coll]&&D[r.coll].push({...r.data,id:r.id}));if(!$("#modal").classList.contains("on"))render()}
+function login(){$("#nav").innerHTML="";$("#app").innerHTML=`<div class="card" style="max-width:360px;margin:40px auto"><h2 style="margin-bottom:12px">Connexion</h2><form id="lf"><label>Email<input name="e" type="email" required></label><label>Mot de passe<input name="p" type="password" required></label><button class="btn g" style="width:100%">Se connecter</button><div id="le" style="color:var(--bad);margin-top:8px"></div></form></div>`;$("#lf").onsubmit=async e=>{e.preventDefault();const f=e.target,{error}=await sb.auth.signInWithPassword({email:f.e.value,password:f.p.value});if(error)$("#le").textContent="Email ou mot de passe incorrect.";else start()}}
+async function start(){const{data}=await sb.auth.getSession();if(!data.session)return login();$("#out").style.display="";await load();sb.channel("r").on("postgres_changes",{event:"*",schema:"public",table:"records"},load).subscribe()}
+$("#out").onclick=async()=>{await sb.auth.signOut();location.reload()};
+sb=supabase.createClient(window.SB_URL,window.SB_KEY);start();
+</script>
+</body>
+</html>
