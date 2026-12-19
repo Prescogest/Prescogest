@@ -1,2 +1,2 @@
-window.SB_URL="COLLEZ_ICI_VOTRE_PROJECT_URL";
-window.SB_KEY="COLLEZ_ICI_VOTRE_CLE_ANON_PUBLIC";
+window.SB_URL="https://evndyichewwfbxsfvpxx.supabase.co/rest/v1/";
+window.SB_KEY="sb_publishable_rhQRj47fLOcL9CglXzVnHQ_c6yYOdDP";
